@@ -8,7 +8,7 @@ There is no build step. Serve `web/` over `http://localhost` (WebHID needs a sec
 
 ```sh
 ./serve.sh          # http://localhost:8068 (IPv4 and IPv6 loopback)
-npm test            # node --test tests/
+npm test            # node --test tests/*.test.mjs
 npm run check       # module syntax + translation coverage
 ```
 
