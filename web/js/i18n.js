@@ -4,6 +4,11 @@
 // então até as tabelas de rótulos (efeitos, funções, switches) já saem traduzidas.
 // Trocar de idioma recarrega a página.
 
+// Versão do deploy ("?v=<commit>"), carimbada pelo CI no index.html. Vai junto em todo
+// arquivo que o app busca, para o cache do navegador nunca misturar versões.
+export const VERSION = typeof window === "undefined" ? "" : new URL(import.meta.url).search;
+export const asset = (path) => `${path}${VERSION}`;
+
 export const LANGS = { "pt-BR": "Português (Brasil)", en: "English" };
 export const SOURCE_LANG = "pt-BR";
 const STORE = "raven68he:lang";
@@ -19,7 +24,7 @@ export const lang = pickLang();
 let dict = {};
 if (lang !== SOURCE_LANG && typeof window !== "undefined") {
   try {
-    dict = await (await fetch(new URL(`../locales/${lang}.json`, import.meta.url))).json();
+    dict = await (await fetch(new URL(asset(`../locales/${lang}.json`), import.meta.url))).json();
   } catch {
     dict = {};
   }

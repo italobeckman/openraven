@@ -1,4 +1,4 @@
-import { t, fmtMm, applyI18n, setLang, LANGS, lang } from "./i18n.js";
+import { t, fmtMm, applyI18n, setLang, LANGS, lang, asset } from "./i18n.js";
 import { Raven, CMD, WRITE, hexdump, matches as matchesRaven } from "./hid.js";
 import { LiveView } from "./live.js";
 import { createAdvUI } from "./adv-ui.js";
@@ -102,6 +102,9 @@ async function readBanks(r) {
   const warn = state.model ? modelStatus(state.model) : "";
   setStatus(t("{0} conectado. Firmware {1}", [state.model?.name ?? "Raven", firmware]) + (warn ? ` (${warn})` : ""), warn ? "busy" : "on");
   live.syncFromConfig();
+  // A profundidade ao vivo fica sempre ligada: se o bit de telemetria estiver desligado
+  // (driver oficial, reset de fábrica, backup antigo), o app liga de novo.
+  if (!live.enabled) await live.setEnabled(true).catch((e) => log(t("erro: {0}", [e.message]), "err"));
   renderAll();
 }
 
@@ -111,7 +114,7 @@ async function connect(device) {
   try {
     const model = modelFor(device.productId);
     if (model && model.layout !== state.model?.layout) {
-      state.layout = await (await fetch(`layout/${model.layout}.json`)).json();
+      state.layout = await (await fetch(asset(`layout/${model.layout}.json`))).json();
     }
     state.model = model;
     const raven = new Raven(device);
@@ -784,6 +787,7 @@ function saveLocalBackup(reason) {
 
 async function writeConfig(r) {
   const expected = Uint8Array.from(state.pendingConfig.subarray(0, CONFIG_WRITE_SIZE));
+  expected[7] |= 0x08; // profundidade ao vivo sempre ligada
   expected[7] = (expected[7] & ~0x08) | (state.data.config[7] & 0x08); // não mexe na telemetria
   const pollingChanged = expected[4] !== state.data.config[4];
   if (!pollingChanged) {
@@ -943,13 +947,7 @@ function setupBackupAndReset() {
   });
 }
 
-// ---------- ao vivo, animações, início ----------
-function renderLiveToggle() {
-  const btn = $("#live-toggle");
-  btn.disabled = !state.data;
-  btn.setAttribute("aria-pressed", String(!!live?.enabled));
-  btn.textContent = live?.enabled ? t("Desligar profundidade ao vivo") : t("Ver profundidade ao vivo");
-}
+// ---------- animações, início ----------
 
 function setupMotion() {
   const saved = localStorage.getItem("raven68he:motion");
@@ -969,7 +967,6 @@ function renderAll() {
   renderPane();
   renderSelectionBar();
   renderTech();
-  renderLiveToggle();
 }
 
 async function main() {
@@ -981,7 +978,7 @@ async function main() {
     if (hasPending() && !window.confirm(t("Trocar o idioma recarrega a página e descarta alterações não gravadas. Continuar?"))) { langSel.value = lang; return; }
     setLang(langSel.value);
   });
-  state.layout = await (await fetch("layout/raven68.json")).json();
+  state.layout = await (await fetch(asset("layout/raven68.json"))).json();
   live = new LiveView(state, { canvas: $("#live-canvas"), log });
   window.live = live; // para testes pelo console
   setupSelection();
@@ -1011,13 +1008,6 @@ async function main() {
       renderBoard();
     });
   }
-  $("#live-toggle").addEventListener("click", async () => {
-    $("#live-toggle").disabled = true;
-    try { await live.setEnabled(!live.enabled); } catch (e) { log(t("erro: {0}", [e.message]), "err"); }
-    renderLiveToggle();
-    renderBoard();
-  });
-  window.addEventListener("pagehide", () => { if (live?.enabled) live.setEnabled(false).catch(() => {}); });
   $("#pending-review").addEventListener("click", openReview);
   $("#pending-discard").addEventListener("click", () => {
     state.pendingTravel = null; state.pendingKeymap = {}; state.pendingConfig = null; state.pendingColours = null; state.pendingAdv = {};

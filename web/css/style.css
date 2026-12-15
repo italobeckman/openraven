@@ -86,7 +86,6 @@ select { padding: 6px 8px; }
 .seg button.active { background: var(--panel-2); color: var(--text); }
 .seg.wide { display: flex; }
 .seg.wide button { flex: 1; padding: 7px 4px; font-size: 13px; white-space: nowrap; }
-.live-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
 /* O teclado escala para caber na coluna (ResizeObserver define --scale). */
 .board-frame { position: relative; width: 100%; height: calc(var(--bh, 282) * var(--scale, 1) * 1px); }
