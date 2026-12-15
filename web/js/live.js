@@ -59,7 +59,7 @@ export class LiveView {
     const pos = this.#byEntry.get(tv.entry);
     if (pos === undefined) return;
     const now = performance.now();
-    this.#live.set(pos, { ...t, at: now });
+    this.#live.set(pos, { ...tv, at: now });
     // Acompanha a tecla selecionada; sem seleção, a última tecla que se moveu.
     const sel = this.#state.selected?.pos ?? null;
     if (sel === null && this.#followPos !== pos && tv.depth > 0.05) { this.#followPos = pos; this.#history = []; }
