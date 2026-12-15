@@ -84,13 +84,15 @@ export class LiveView {
       r.enableWrites(false);
     }
     this.enabled = on;
-    if (!on) { this.#live.clear(); this.#history = []; this.#paintAll(); this.#drawDetail(); }
+    if (!on) { this.#live.clear(); this.#history = []; this.#paintAll(); }
+    this.#drawDetail();
     this.#log(on ? t("profundidade ao vivo ligada (o teclado passa a enviar telemetria)") : t("profundidade ao vivo desligada"), "ok");
   }
 
   /** Estado vindo da config lida (ex.: o driver oficial deixou ligado). */
   syncFromConfig() {
     this.enabled = !!(this.#state.data?.config[7] & 0x08);
+    this.#drawDetail();
   }
 
   sampleRate() { return this.#rate.value; }
