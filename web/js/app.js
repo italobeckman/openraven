@@ -3,6 +3,7 @@ import { Raven, CMD, WRITE, hexdump, matches as matchesRaven } from "./hid.js";
 import { LiveView } from "./live.js";
 import { createAdvUI } from "./adv-ui.js";
 import { modelFor, modelStatus } from "./models.js";
+import { connectHelp } from "./help.js";
 import { SIZES, KIND_LABEL } from "./advanced.js";
 import {
   LAYERS, LAYER_STRIDE, KEYMAP_SIZE, TRAVEL_SIZE, COLOURS_SIZE, CONFIG_SIZE, LIMITS, TRAVEL_STEP_MM,
@@ -105,6 +106,8 @@ async function readBanks(r) {
 }
 
 async function connect(device) {
+  let stage = "prepare";
+  showConnectHelp(null);
   try {
     const model = modelFor(device.productId);
     if (model && model.layout !== state.model?.layout) {
@@ -114,7 +117,9 @@ async function connect(device) {
     const raven = new Raven(device);
     raven.onLog = (m) => log(m);
     raven.onTelemetry = (b) => live.onReport(b);
+    stage = "open";
     await raven.open();
+    stage = "read";
     state.raven = raven;
     window.raven = raven; // para testes pelo console (a escrita continua desligada)
     log(t("conectado: {0}", [device.productName]), "ok");
@@ -125,7 +130,38 @@ async function connect(device) {
   } catch (err) {
     setStatus(t("Erro ao conectar: {0}", [err.message]), "err");
     log(t("erro: {0}", [err.message]), "err");
+    if (stage !== "prepare") showConnectHelp(stage);
+    if (state.raven) { state.raven.close().catch(() => {}); state.raven = null; }
+    $("#connect").hidden = false;
+    $("#reload").disabled = true;
   }
+}
+
+/** Mostra (ou esconde, com null) as instruções para quando a conexão falha. */
+function showConnectHelp(stage) {
+  const box = $("#connect-help");
+  if (!stage) { box.hidden = true; box.replaceChildren(); return; }
+  const help = connectHelp(stage);
+  const h = document.createElement("strong");
+  h.textContent = help.title;
+  const ol = document.createElement("ol");
+  help.steps.forEach((step, i) => {
+    const li = document.createElement("li");
+    li.textContent = step;
+    if (help.command && i === 0) {
+      const pre = document.createElement("pre");
+      pre.textContent = help.command;
+      const copy = document.createElement("button");
+      copy.textContent = t("Copiar comandos");
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(help.command); copy.textContent = t("Copiado"); } catch { copy.textContent = t("Selecione e copie à mão"); }
+      });
+      li.append(pre, copy);
+    }
+    ol.append(li);
+  });
+  box.replaceChildren(h, ol);
+  box.hidden = false;
 }
 
 // ---------- teclado ----------

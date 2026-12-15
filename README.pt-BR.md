@@ -36,7 +36,13 @@ DrunkDeer) são atendidos pelo [OpenHElity](https://github.com/sourgreis/openhel
 ## Como usar
 
 Abra a página publicada num navegador Chromium no computador (Chrome, Edge, Brave, Opera) e
-clique em **Conectar teclado**. No Linux, libere o acesso uma vez:
+clique em **Conectar teclado**.
+
+**Windows e macOS:** não precisa instalar nada. Feche o driver oficial do Raven antes: os dois
+usam o mesmo canal e um atrapalha as respostas do outro.
+
+**Linux:** libere o acesso ao teclado uma vez (o app mostra estes passos se o navegador não
+conseguir abrir o teclado). Navegadores via Flatpak ou Snap não acessam HID; use o pacote nativo.
 
 ```sh
 echo 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-raven-he.rules

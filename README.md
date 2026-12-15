@@ -47,7 +47,12 @@ See [`docs/hardware.md`](docs/hardware.md) for details.
 Open the published page in a Chromium-based desktop browser (Chrome, Edge, Brave, Opera)
 and click **Connect keyboard**. Firefox and Safari do not support WebHID.
 
-On Linux, give your user access to the keyboard's HID interface once:
+**Windows and macOS:** nothing to install. Close the official Raven driver first: both talk
+over the same channel and would mix up each other's replies.
+
+**Linux:** give your user access to the keyboard's HID interface once (the app shows these
+steps if the browser cannot open the keyboard). Flatpak and Snap browsers cannot reach HID
+devices; use your distribution's native Chrome/Chromium package.
 
 ```sh
 echo 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-raven-he.rules
