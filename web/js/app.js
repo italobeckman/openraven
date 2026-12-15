@@ -56,8 +56,8 @@ function setStatus(text, mode) {
   $("#status-dot").dataset.mode = mode;
 }
 
-const mm = (v) => v.toFixed(2);
-const mmBR = (v) => fmtMm(v);
+const mm = (v) => v.toFixed(2); // valor de <input>: sempre com ponto
+
 const travelBank = () => state.pendingTravel ?? state.data.travel;
 const keymapBank = (layer) => state.pendingKeymap[layer] ?? state.data.layers[layer];
 const colourBank = () => state.pendingColours ?? state.data.colours;
@@ -196,9 +196,9 @@ function keyLabel(key) {
     const classes = ["heat"];
     if (state.pendingTravel && travelDiff(state.data.travel, state.pendingTravel).includes(pos)) classes.push("pending");
     const sub = state.metric === "rt"
-      ? (tv.mode === 0 ? t("sem RT") : t("soltar {0}", [mm(tv.rtRelease)]))
+      ? (tv.mode === 0 ? t("sem RT") : t("soltar {0}", [fmtMm(tv.rtRelease)]))
       : (tv.mode === 0 ? key.name : tv.mode === 2 ? `${key.name} FS` : `${key.name} RT`);
-    return { ...base, label: mm(v), sub, classes, metricValue: v };
+    return { ...base, label: fmtMm(v), sub, classes, metricValue: v };
   }
   if (state.section === "light") {
     const colour = colourAt(colourBank(), pos);
@@ -575,7 +575,7 @@ function drawTravel({ mode, actuation, rtPress, rtRelease }) {
   if (actuation !== undefined) {
     svg.append(el("rect", { class: "cap", x: x0, y: 36, width: Math.max(2, X(actuation) - x0), height: 30, rx: 4, opacity: 0.55 }));
     svg.append(el("line", { class: "act", x1: X(actuation), x2: X(actuation), y1: 26, y2: 70 }));
-    svg.append(el("text", { class: "act-t", x: X(actuation), y: 18, "text-anchor": "middle" }, t("aciona em {0} mm", [mmBR(actuation)])));
+    svg.append(el("text", { class: "act-t", x: X(actuation), y: 18, "text-anchor": "middle" }, t("aciona em {0} mm", [fmtMm(actuation)])));
   }
   if (mode === 0) {
     svg.append(el("text", { x: x0, y: 104 }, t("Rapid Trigger desligado: a tecla solta ao voltar acima do ponto de atuação.")));
@@ -583,7 +583,7 @@ function drawTravel({ mode, actuation, rtPress, rtRelease }) {
     const a = actuation ?? 0;
     svg.append(el("rect", { class: "rt", x: X(Math.max(0, a - rtRelease)), y: 88, width: Math.max(2, X(a) - X(Math.max(0, a - rtRelease))), height: 8 }));
     svg.append(el("rect", { class: "rt", x: X(a), y: 88, width: Math.max(2, X(a + rtPress) - X(a)), height: 8 }));
-    const rtText = t("Solta ao subir {0} mm; aciona de novo ao descer {1} mm.", [mmBR(rtRelease), mmBR(rtPress)]);
+    const rtText = t("Solta ao subir {0} mm; aciona de novo ao descer {1} mm.", [fmtMm(rtRelease), fmtMm(rtPress)]);
     const fsText = t("Full stroke: vale em todo o curso.");
     svg.append(el("text", { class: "rt-t", x: x0, y: 112 }, mode === 2 ? `${fsText} ${rtText}` : rtText));
   }
@@ -734,9 +734,9 @@ function renderPendingBar() {
 function describeTravelChange(before, after) {
   const parts = [];
   if (before.mode !== after.mode) parts.push(t("modo {0} → {1}", [before.modeLabel, after.modeLabel]));
-  if (before.actuation !== after.actuation) parts.push(t("atuação {0} → {1} mm", [mm(before.actuation), mm(after.actuation)]));
-  if (before.rtPress !== after.rtPress) parts.push(t("pressionar {0} → {1} mm", [mm(before.rtPress), mm(after.rtPress)]));
-  if (before.rtRelease !== after.rtRelease) parts.push(t("soltar {0} → {1} mm", [mm(before.rtRelease), mm(after.rtRelease)]));
+  if (before.actuation !== after.actuation) parts.push(t("atuação {0} → {1} mm", [fmtMm(before.actuation), fmtMm(after.actuation)]));
+  if (before.rtPress !== after.rtPress) parts.push(t("pressionar {0} → {1} mm", [fmtMm(before.rtPress), fmtMm(after.rtPress)]));
+  if (before.rtRelease !== after.rtRelease) parts.push(t("soltar {0} → {1} mm", [fmtMm(before.rtRelease), fmtMm(after.rtRelease)]));
   if (before.priority !== after.priority) parts.push(t("prioridade do Snap Tap {0} → {1}", [before.priority, after.priority]));
   if (before.switchType !== after.switchType) parts.push(t("switch {0} → {1}", [before.switchLabel, after.switchLabel]));
   return parts.join("; ");
@@ -835,7 +835,7 @@ async function writePending() {
     if (configChanged()) await writeConfig(state.raven ?? r);
     $("#review").close();
     state.justWritten = written;
-    log(t("tudo gravado e conferido em {0} s", [((performance.now() - t0) / 1000).toFixed(1)]), "ok");
+    log(t("tudo gravado e conferido em {0} s", [new Intl.NumberFormat(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format((performance.now() - t0) / 1000)]), "ok");
     setStatus(t("Conectado. Firmware {0}", [state.data.firmware]), "on");
   } catch (err) {
     log(t("falha ao gravar: {0}", [err.message]), "err");
