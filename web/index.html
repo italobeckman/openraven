@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenRaven</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" id="status-dot" aria-hidden="true"></span>
+      <div>
+        <h1>OpenRaven</h1>
+        <p class="status" id="status" role="status"><span data-i18n>Desconectado</span></p>
+      </div>
+    </div>
+    <div class="actions">
+      <select id="lang" aria-label="Idioma" data-i18n-aria-label="Idioma"></select>
+      <label class="check"><input type="checkbox" id="motion"> <span data-i18n>Animações</span></label>
+      <button id="reload" disabled><span data-i18n>Reler do teclado</span></button>
+      <button id="export" disabled><span data-i18n>Exportar backup</span></button>
+      <button id="connect" class="primary"><span data-i18n>Conectar teclado</span></button>
+    </div>
+  </header>
+
+  <nav class="sections" id="sections" aria-label="Seções" data-i18n-aria-label="Seções">
+    <button data-section="keys" aria-current="page"><span data-i18n>Teclas</span></button>
+    <button data-section="perf"><span data-i18n>Desempenho</span></button>
+    <button data-section="adv"><span data-i18n>Teclas avançadas</span></button>
+    <button data-section="macros"><span data-i18n>Macros</span></button>
+    <button data-section="light"><span data-i18n>Luz</span></button>
+    <button data-section="config"><span data-i18n>Configuração</span></button>
+  </nav>
+
+  <section id="unsupported" class="notice" hidden>
+    <span data-i18n>Este navegador não tem WebHID. Use Chrome, Chromium, Edge ou Brave no computador, abrindo a página por</span>
+    <code><span data-i18n>http://localhost</span></code>.
+  </section>
+
+  <main class="workspace">
+    <section class="board-col" aria-label="Teclado" data-i18n-aria-label="Teclado">
+      <div class="board-tools">
+        <div class="seg" id="layers" role="group" aria-label="Camada" data-i18n-aria-label="Camada">
+          <button data-layer="0" class="active"><span data-i18n>Base</span></button>
+          <button data-layer="1"><span data-i18n>Fn</span></button>
+          <button data-layer="2"><span data-i18n>Camada 2</span></button>
+          <button data-layer="3"><span data-i18n>Camada 3</span></button>
+        </div>
+        <div class="seg" id="metric" role="group" aria-label="Valor mostrado nas teclas" data-i18n-aria-label="Valor mostrado nas teclas">
+          <button data-metric="actuation" class="active"><span data-i18n>Atuação</span></button>
+          <button data-metric="rt"><span data-i18n>Rapid Trigger</span></button>
+        </div>
+        <span class="spacer"></span>
+        <button id="live-toggle" class="live-btn" aria-pressed="false" disabled
+          title="O teclado passa a enviar a posição das teclas enquanto estiver ligado" data-i18n-title="O teclado passa a enviar a posição das teclas enquanto estiver ligado">Ver profundidade ao vivo</button>
+      </div>
+
+      <div class="board-frame" id="board-frame">
+        <div id="board" class="board"></div>
+      </div>
+
+      <div class="selection-bar" id="selection-bar">
+        <span id="sel-count" class="sel-count"><span data-i18n>Nenhuma tecla selecionada</span></span>
+        <button data-sel="all"><span data-i18n>Todas</span></button>
+        <button data-sel="none"><span data-i18n>Nenhuma</span></button>
+        <button data-sel="invert"><span data-i18n>Inverter</span></button>
+        <span class="sel-sep" aria-hidden="true"></span>
+        <span class="muted"><span data-i18n>Selecionar</span></span>
+        <button data-group="wasd"><span data-i18n>WASD</span></button>
+        <button data-group="letters"><span data-i18n>Letras</span></button>
+        <button data-group="numbers"><span data-i18n>Números</span></button>
+        <button data-group="mods"><span data-i18n>Modificadores</span></button>
+        <button data-group="arrows"><span data-i18n>Setas</span></button>
+        <button data-group="row" title="A fileira da última tecla clicada" data-i18n-title="A fileira da última tecla clicada">Fileira</button>
+      </div>
+      <p class="hint" id="hint"></p>
+
+      <div id="live-box" class="live-strip" hidden>
+        <canvas id="live-canvas" aria-label="Profundidade da tecla acompanhada nos últimos 3 segundos" data-i18n-aria-label="Profundidade da tecla acompanhada nos últimos 3 segundos"></canvas>
+        <div class="live-side">
+          <p class="live-key" id="live-key"><span data-i18n>Aperte uma tecla</span></p>
+          <p class="live-read"><output id="live-depth">0,00 mm</output></p>
+          <p class="live-state" id="live-state"><span data-i18n>solta</span></p>
+          <p class="muted small" id="live-rate"></p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="Painel da seção" data-i18n-aria-label="Painel da seção">
+      <!-- Teclas -->
+      <div class="pane" data-pane="keys">
+        <div class="empty" id="km-empty">
+          <h2><span data-i18n>Mudar o que uma tecla faz</span></h2>
+          <p><span data-i18n>Escolha uma tecla no teclado. A troca vale para a camada selecionada acima dele.</span></p>
+        </div>
+        <div id="km-editor" hidden>
+          <h2 id="km-title"><span data-i18n>Tecla</span></h2>
+          <dl class="kv compact">
+            <dt><span data-i18n>Agora</span></dt><dd id="km-current"></dd>
+            <dt><span data-i18n>Gravado</span></dt><dd id="km-stored"></dd>
+            <dt><span data-i18n>De fábrica</span></dt><dd id="km-factory-label"></dd>
+          </dl>
+          <p class="note" id="km-note" hidden></p>
+          <div class="row-actions">
+            <button id="km-revert"><span data-i18n>Desfazer</span></button>
+            <button id="km-factory"><span data-i18n>Voltar ao de fábrica</span></button>
+            <button id="km-disable"><span data-i18n>Desativar tecla</span></button>
+          </div>
+          <label class="field-label" for="km-cat"><span data-i18n>Nova função</span></label>
+          <select id="km-cat"></select>
+          <div class="km-options" id="km-options"></div>
+          <p class="muted small"><span data-i18n>Reset de fábrica não é oferecido aqui. A camada Base sempre mantém ao menos uma tecla Fn.</span></p>
+        </div>
+      </div>
+
+      <!-- Desempenho -->
+      <div class="pane" data-pane="perf" hidden>
+        <div class="empty" id="perf-empty">
+          <h2><span data-i18n>Atuação e Rapid Trigger</span></h2>
+          <p><span data-i18n>Selecione uma ou mais teclas. Clique seleciona, Ctrl+clique adiciona ou tira, Shift+clique seleciona um
+            intervalo e arrastar pinta a seleção. Esc limpa.</span></p>
+        </div>
+        <div id="editor" hidden>
+          <h2 id="ed-title"><span data-i18n>Editar teclas</span></h2>
+          <svg id="travel-diagram" class="travel" viewBox="0 0 320 132" role="img" aria-label="Curso do switch" data-i18n-aria-label="Curso do switch"></svg>
+          <div class="field" data-field="mode">
+            <span class="field-label"><span data-i18n>Modo</span></span>
+            <div class="seg wide" id="ed-mode" role="group" aria-label="Modo" data-i18n-aria-label="Modo">
+              <button data-mode="0"><span data-i18n>Sem RT</span></button>
+              <button data-mode="1"><span data-i18n>Rapid Trigger</span></button>
+              <button data-mode="2"><span data-i18n>Full stroke</span></button>
+            </div>
+          </div>
+          <div class="field" data-field="switchType">
+            <label class="field-label" for="ed-switch"><span data-i18n>Tipo de switch</span></label>
+            <select id="ed-switch"></select>
+            <p class="muted small"><span data-i18n>Precisa bater com o switch instalado. Depois de trocar, recalibre as teclas.</span></p>
+          </div>
+          <div class="field" data-field="actuation">
+            <label class="field-label" for="ed-act"><span data-i18n>Ponto de atuação</span></label>
+            <div class="slider"><input type="range" id="ed-act-range" aria-label="Ponto de atuação" data-i18n-aria-label="Ponto de atuação"><input type="number" id="ed-act"><span><span data-i18n>mm</span></span></div>
+          </div>
+          <div id="ed-rt" class="rt-group">
+            <div class="field" data-field="rtPress">
+              <label class="field-label" for="ed-rtp"><span data-i18n>Sensibilidade ao pressionar</span></label>
+              <div class="slider"><input type="range" id="ed-rtp-range" aria-label="Sensibilidade ao pressionar" data-i18n-aria-label="Sensibilidade ao pressionar"><input type="number" id="ed-rtp"><span><span data-i18n>mm</span></span></div>
+            </div>
+            <div class="field" data-field="rtRelease">
+              <label class="field-label" for="ed-rtr"><span data-i18n>Sensibilidade ao soltar</span></label>
+              <div class="slider"><input type="range" id="ed-rtr-range" aria-label="Sensibilidade ao soltar" data-i18n-aria-label="Sensibilidade ao soltar"><input type="number" id="ed-rtr"><span><span data-i18n>mm</span></span></div>
+            </div>
+            <label class="check"><input type="checkbox" id="ed-same" checked> <span data-i18n>Mesma sensibilidade para pressionar e soltar</span></label>
+          </div>
+          <p class="muted small"><span data-i18n>Só os campos que você mexer (marcados com •) são aplicados. Tipo de switch e zonas
+            mortas ficam como estão. Passo de 0,02 mm; atuação até 2,86 mm.</span></p>
+          <div class="row-actions end">
+            <button id="ed-reset"><span data-i18n>Desfazer edição</span></button>
+            <button id="ed-apply" class="primary"><span data-i18n>Aplicar às selecionadas</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teclas avançadas -->
+      <div class="pane" data-pane="adv" hidden>
+        <h2><span data-i18n>Criar tecla avançada</span></h2>
+        <div class="seg wide adv-types" id="adv-type" role="group" aria-label="Tipo" data-i18n-aria-label="Tipo">
+          <button data-adv="socd"><span data-i18n>Snap Tap</span></button>
+          <button data-adv="rs"><span data-i18n>Rappy Snappy</span></button>
+          <button data-adv="mt"><span data-i18n>Mod-Tap</span></button>
+          <button data-adv="tgl"><span data-i18n>Toggle</span></button>
+          <button data-adv="dks"><span data-i18n>DKS</span></button>
+        </div>
+        <p class="muted small" id="adv-desc"></p>
+        <p id="adv-keys" class="adv-keys"></p>
+
+        <div class="adv-opts" data-for="socd">
+          <span class="field-label"><span data-i18n>Quando as duas estiverem pressionadas</span></span>
+          <label class="check block"><input type="radio" name="socd-mode" value="last" checked> <span data-i18n>Vale a última pressionada</span></label>
+          <label class="check block"><input type="radio" name="socd-mode" value="first"> <span id="socd-first"><span data-i18n>Prioridade da 1ª tecla</span></span></label>
+          <label class="check block"><input type="radio" name="socd-mode" value="second"> <span id="socd-second"><span data-i18n>Prioridade da 2ª tecla</span></span></label>
+          <p class="muted small"><span data-i18n>A prioridade da 2ª tecla foi deduzida da 1ª (capturada no driver oficial).</span></p>
+        </div>
+        <div class="adv-opts" data-for="mt">
+          <label class="field-label" for="mt-tap"><span data-i18n>Ao tocar</span></label><select id="mt-tap"></select>
+          <label class="field-label" for="mt-hold"><span data-i18n>Ao segurar</span></label><select id="mt-hold"></select>
+          <label class="field-label" for="mt-time"><span data-i18n>Tempo para considerar “segurar”</span> <output id="mt-time-v"></output></label>
+          <input type="range" id="mt-time" min="100" max="1000" step="10" value="200">
+        </div>
+        <div class="adv-opts" data-for="tgl">
+          <label class="field-label" for="tgl-act"><span data-i18n>Ação que fica travada</span></label><select id="tgl-act"></select>
+        </div>
+        <div class="adv-opts" data-for="dks">
+          <span class="field-label"><span data-i18n>Pontos (mm): pressionar até P1 e P2, soltar até P2 e P1</span></span>
+          <div class="dks-points">
+            <label><span data-i18n>P1</span> <input type="number" id="dks-p1" min="0.1" max="4" step="0.1" value="1.0"></label>
+            <label><span data-i18n>P2</span> <input type="number" id="dks-p2" min="0.1" max="4" step="0.1" value="3.0"></label>
+          </div>
+          <table class="dks-grid" id="dks-grid">
+            <thead><tr><th><span data-i18n>Ação</span></th><th title="pressionar até P1" data-i18n-title="pressionar até P1">↓P1</th><th title="pressionar até P2" data-i18n-title="pressionar até P2">↓P2</th><th title="soltar até P2" data-i18n-title="soltar até P2">↑P2</th><th title="soltar até P1" data-i18n-title="soltar até P1">↑P1</th><th title="segurar do primeiro ao último evento marcado" data-i18n-title="segurar do primeiro ao último evento marcado">Segurar</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="row-actions end">
+          <button id="adv-create" class="primary" disabled><span data-i18n>Criar</span></button>
+        </div>
+
+        <h2 class="sub-h"><span data-i18n>Nesta camada</span></h2>
+        <ul class="adv-list" id="adv-list"></ul>
+      </div>
+
+      <!-- Macros -->
+      <div class="pane" data-pane="macros" hidden>
+        <h2><span data-i18n>Macros</span></h2>
+        <div class="macro-slots" id="macro-slots"></div>
+        <div id="macro-editor">
+          <h3 id="macro-title"><span data-i18n>M1</span></h3>
+          <div class="row-actions">
+            <button id="macro-record"><span data-i18n>Gravar do teclado</span></button>
+            <button id="macro-clear"><span data-i18n>Limpar</span></button>
+          </div>
+          <p class="muted small" id="macro-rec-hint" hidden><span data-i18n>Gravando: digite a sequência. Clique em “Parar” para terminar.</span></p>
+          <ol class="macro-steps" id="macro-steps"></ol>
+          <h3 class="sub-h"><span data-i18n>Ligar a uma tecla</span></h3>
+          <p class="muted small" id="macro-key-hint"><span data-i18n>Selecione uma tecla no teclado.</span></p>
+          <div class="row-actions">
+            <label class="check"><span data-i18n>Repetir</span> <input type="number" id="macro-repeat" min="1" max="255" value="1"> <span data-i18n>vez(es)</span></label>
+            <button id="macro-assign" class="primary" disabled><span data-i18n>Ligar à tecla</span></button>
+          </div>
+          <p class="muted small"><span data-i18n>Ligar macro a tecla usa a entrada 0x70 documentada no firmware irmão (HE30); ainda não confirmada no Raven.</span></p>
+        </div>
+      </div>
+
+      <!-- Luz -->
+      <div class="pane" data-pane="light" hidden>
+        <h2><span data-i18n>Efeito de luz</span></h2>
+        <label class="check"><input type="checkbox" id="lt-on"> <span data-i18n>Luz ligada</span></label>
+        <div class="effects" id="lt-effects" role="radiogroup" aria-label="Efeito" data-i18n-aria-label="Efeito"></div>
+        <div class="field">
+          <label class="field-label" for="lt-brightness"><span data-i18n>Brilho</span> <output id="lt-brightness-v"></output></label>
+          <input type="range" id="lt-brightness" min="0" max="100" step="5">
+        </div>
+        <div class="field">
+          <label class="field-label" for="lt-speed"><span data-i18n>Velocidade</span> <output id="lt-speed-v"></output></label>
+          <input type="range" id="lt-speed" min="1" max="5" step="1">
+        </div>
+        <h2 class="sub-h"><span data-i18n>Cor por tecla</span></h2>
+        <p class="muted small" id="lt-colour-hint"><span data-i18n>Usada pelo efeito “Cores por tecla”. Selecione teclas e escolha a cor.</span></p>
+        <div class="colour-row">
+          <input type="color" id="lt-colour" value="#ffffff" aria-label="Cor" data-i18n-aria-label="Cor">
+          <button id="lt-colour-apply" disabled><span data-i18n>Pintar selecionadas</span></button>
+          <button id="lt-colour-off" disabled><span data-i18n>Apagar selecionadas</span></button>
+        </div>
+      </div>
+
+      <!-- Configuração -->
+      <div class="pane" data-pane="config" hidden>
+        <h2><span data-i18n>Configuração do teclado</span></h2>
+        <div class="field">
+          <label class="field-label" for="cfg-polling"><span data-i18n>Taxa de polling</span></label>
+          <select id="cfg-polling"></select>
+          <p class="muted small"><span data-i18n>Ao trocar, o teclado reconecta por um instante; o app reconecta e confere sozinho.</span></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="cfg-debounce"><span data-i18n>Debounce</span></label>
+          <select id="cfg-debounce"></select>
+        </div>
+        <label class="check"><input type="checkbox" id="cfg-bottoming"> <span data-i18n>Sempre disparar ao chegar no fundo do curso</span></label>
+        <h2 class="sub-h"><span data-i18n>Teclado</span></h2>
+        <dl id="device-info" class="kv compact"><dt><span data-i18n>Estado</span></dt><dd><span data-i18n>Desconectado</span></dd></dl>
+        <h2 class="sub-h"><span data-i18n>Backups</span></h2>
+        <p class="muted small"><span data-i18n>Carregar um backup prepara as alterações; nada é gravado antes da revisão.</span></p>
+        <div class="row-actions">
+          <label class="button-like"><span data-i18n>Importar arquivo…</span> <input type="file" id="import-file" accept="application/json,.json" hidden></label>
+        </div>
+        <select id="auto-backups" aria-label="Backups automáticos" data-i18n-aria-label="Backups automáticos"></select>
+        <div class="row-actions"><button id="auto-load" disabled><span data-i18n>Carregar backup automático</span></button></div>
+        <h2 class="sub-h danger-h"><span data-i18n>Padrão de fábrica</span></h2>
+        <p class="muted small"><span data-i18n>Apaga mapa de teclas, luz, teclas avançadas, macros e volta o switch para Light Breeze.
+          Um backup é baixado antes.</span></p>
+        <button id="factory-open" class="danger"><span data-i18n>Restaurar padrão de fábrica…</span></button>
+      </div>
+    </aside>
+  </main>
+
+  <details class="tech">
+    <summary><span data-i18n>Detalhes técnicos</span></summary>
+    <div class="tech-grid">
+      <div><h3><span data-i18n>Tecla</span></h3><dl class="kv compact" id="tech-key"><dt>—</dt><dd><span data-i18n>Selecione uma tecla.</span></dd></dl></div>
+      <div><h3><span data-i18n>Config bruta</span></h3><dl class="kv compact" id="tech-config"></dl></div>
+      <div class="wide"><h3><span data-i18n>Registro</span></h3><pre id="log" class="log"></pre></div>
+    </div>
+  </details>
+
+  <div class="pending-bar" id="pending" hidden>
+    <span id="pending-text"></span>
+    <button id="pending-discard"><span data-i18n>Descartar</span></button>
+    <button id="pending-review" class="primary"><span data-i18n>Revisar e gravar</span></button>
+  </div>
+
+  <dialog id="review" aria-labelledby="review-h">
+    <h2 id="review-h"><span data-i18n>Gravar no teclado</span></h2>
+    <p><span data-i18n>Antes de gravar, um backup completo é salvo no navegador. Depois, cada banco é relido e conferido.</span></p>
+    <ul id="review-list"></ul>
+    <progress id="review-progress" max="1" value="0" hidden></progress>
+    <div class="row-actions end">
+      <button id="review-cancel"><span data-i18n>Voltar</span></button>
+      <button id="review-confirm" class="primary"><span data-i18n>Gravar no teclado</span></button>
+    </div>
+  </dialog>
+
+  <dialog id="factory" aria-labelledby="factory-h">
+    <h2 id="factory-h"><span data-i18n>Restaurar padrão de fábrica</span></h2>
+    <p><span data-i18n>O teclado volta ao estado de fábrica: mapa de teclas, camadas Fn, luz, teclas avançadas, macros, atuação e Rapid Trigger. O switch volta para Light Breeze; se o seu teclado usa outro switch, corrija em Desempenho e recalibre depois.</span></p>
+    <p><span data-i18n>Antes, o app baixa um arquivo de backup e guarda outro no navegador.</span></p>
+    <label class="check"><input type="checkbox" id="factory-ok"> <span data-i18n>Entendi que isso apaga as minhas configurações</span></label>
+    <div class="row-actions end">
+      <button id="factory-cancel"><span data-i18n>Cancelar</span></button>
+      <button id="factory-confirm" class="danger" disabled><span data-i18n>Restaurar agora</span></button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

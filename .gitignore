@@ -1,0 +1,12 @@
+# Dados pessoais e material proprietário: nunca vão para o repositório.
+/backups/
+/captures/
+/vendor/
+/NOTES.md
+
+# Local
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+*.log
